@@ -1,0 +1,55 @@
+# ...existing code...
+
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Pipenv created venvs (if in-project path)
+/.venv/
+
+# Environment / secret files
+.env
+.env.*
+
+# Packaging / distribution
+build/
+dist/
+eggs/
+*.egg-info/
+.installed.cfg
+
+# Testing / coverage
+.pytest_cache/
+.tox/
+coverage.xml
+htmlcov/
+.coverage
+.coverage.*
+
+# Type checkers / caches
+.mypy_cache/
+.pyre/
+.pytype/
+
+# IDE / editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Jupyter
+.ipynb_checkpoints
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
