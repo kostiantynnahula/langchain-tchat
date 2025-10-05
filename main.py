@@ -1,38 +1,38 @@
-from langchain.prompts import HumanMessagePromptTemplate, ChatPromptTemplate, MessagesPlaceholder
-from langchain.chains import LLMChain
-from langchain.memory import ConversationSummaryMemory, FileChatMessageHistory
-from langchain_openai import ChatOpenAI
+from langchain.document_loaders import TextLoader
+from langchain.text_splitter import CharacterTextSplitter
+from langchain_openai import OpenAIEmbeddings
+from langchain.vectorstores.chroma import Chroma
 from dotenv import load_dotenv
 
 load_dotenv()
 
-chat = ChatOpenAI(verbose=True)
+embeddings = OpenAIEmbeddings()
 
-memory = ConversationSummaryMemory(
-    # chat_memory=FileChatMessageHistory("messages.json"),
-    memory_key="messages",
-    return_messages=True,
-    llm=chat,
+text_splitter = CharacterTextSplitter(
+    separator="\n",
+    chunk_size=200,
+    chunk_overlap=50,
 )
 
-prompt = ChatPromptTemplate(
-    input_variables=["content", "messages"],
-    messages=[
-        MessagesPlaceholder(variable_name="messages"),
-        HumanMessagePromptTemplate.from_template("{content}")
-    ]
+loader = TextLoader("./facts.txt")
+docs = loader.load_and_split(
+    text_splitter=text_splitter,
 )
 
-chain = LLMChain(
-    llm=chat,
-    prompt=prompt,
-    memory=memory,
-    verbose=True,
+# for doc in docs:
+#     print(doc.page_content)
+
+db = Chroma.from_documents(
+    docs,
+    embedding=embeddings,
+    persist_directory="./emb"
 )
 
-while True:
-    content = input(">>")
+results = db.similarity_search(
+    "What is an interesting fact about the English language?",
+    k=1
+)
 
-    result = chain({"content": content})
-
-    print(result["text"])
+for result in results:
+    print("\n")
+    print(result.page_content)
