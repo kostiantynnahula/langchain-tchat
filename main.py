@@ -1,38 +1,49 @@
-from langchain.document_loaders import TextLoader
-from langchain.text_splitter import CharacterTextSplitter
-from langchain_openai import OpenAIEmbeddings
-from langchain.vectorstores.chroma import Chroma
+from langchain_openai import ChatOpenAI
+from langchain.prompts import (
+    ChatPromptTemplate,
+    HumanMessagePromptTemplate,
+    MessagesPlaceholder
+)
+from langchain.agents import (
+    OpenAIFunctionsAgent,
+    AgentExecutor
+)
+from langchain.schema import SystemMessage
 from dotenv import load_dotenv
+from tools.sql import run_query_tool, list_tables, describe_tables_tool
 
 load_dotenv()
 
-embeddings = OpenAIEmbeddings()
+tables = list_tables()
 
-text_splitter = CharacterTextSplitter(
-    separator="\n",
-    chunk_size=200,
-    chunk_overlap=50,
+chat = ChatOpenAI()
+
+tools = [run_query_tool, describe_tables_tool]
+
+prompt = ChatPromptTemplate(
+    messages=[
+        SystemMessage(content=(
+            "You are an AI that has access to a SQLite database.\n"
+            f"The database has tables of: {tables}\n"
+            "Do not make any assumptions about what tables exist "
+            "or what columns exist. Instead, use the `describe_tables` function"
+        )),
+        HumanMessagePromptTemplate.from_template("{input}"),
+        MessagesPlaceholder(variable_name="agent_scratchpad"),
+    ]
 )
 
-loader = TextLoader("./facts.txt")
-docs = loader.load_and_split(
-    text_splitter=text_splitter,
+agent = OpenAIFunctionsAgent(
+    llm=chat,
+    tools=tools,
+    prompt=prompt,
 )
 
-# for doc in docs:
-#     print(doc.page_content)
-
-db = Chroma.from_documents(
-    docs,
-    embedding=embeddings,
-    persist_directory="./emb"
+agent_executor = AgentExecutor(
+    agent=agent,
+    verbose=True,
+    tools=tools,
 )
 
-results = db.similarity_search(
-    "What is an interesting fact about the English language?",
-    k=1
-)
-
-for result in results:
-    print("\n")
-    print(result.page_content)
+# agent_executor("How many users are in the database?")
+agent_executor("How many users have provided a shipping address?")
